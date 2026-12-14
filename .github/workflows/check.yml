@@ -16,7 +16,6 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
       - run: cargo test --all-features --locked
       - run: cargo test --no-default-features --locked
-      - run: cargo test --no-default-features --features base64 --locked
   lint:
     runs-on: ubuntu-latest
     env:

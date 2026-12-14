@@ -1,6 +1,10 @@
-//! Owned platform identity values. All have private fields and implement Copy.
-//! None authenticates an identity. Construction copies short values; accessors
-//! expose immutable views, so input mutation cannot change an existing value.
+//! Owned platform identity values. All have private fields and implement `Copy`.
+//! Construction copies short values; accessors expose immutable views, so input
+//! mutation cannot change an existing value.
+//!
+//! Only [`Verifier::verify_at`](crate::Verifier::verify_at) authenticates a ticket
+//! and produces a [`User`](crate::User); constructing identity values directly
+//! from bytes or strings does not authenticate them.
 //!
 //! ```
 //! use psn_codec::{AccountId, OnlineId, SceNpId, ServiceId};
@@ -27,13 +31,17 @@
 //! ```
 use core::{fmt, str};
 
-/// Numeric account claim. Acquire from [`Claims::account_id`](crate::ticket::Claims::account_id)
-/// or `AccountId::from(number)`.
-/// Extract with `u64::from(account)`; this is independent of [`SceNpId`].
+/// Numeric 64-bit account identifier. Acquire a verified value from
+/// [`User::account_id`](crate::User::account_id), or construct an unverified value
+/// with `AccountId::from(number)`.
+///
+/// Always pair with [`Realm`](crate::Realm) via [`UserId`](crate::UserId) when
+/// persisting accounts across PSN and RPCN, as both realms allocate from
+/// uncoordinated 64-bit spaces.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct AccountId(u64);
 impl AccountId {
-    /// Whether the raw numeric account claim is zero.
+    /// Whether the numeric account identifier is zero.
     pub const fn is_zero(self) -> bool {
         self.0 == 0
     }
@@ -70,12 +78,11 @@ impl fmt::Display for IdentityError {
         write!(f, "{self:?}")
     }
 }
-#[cfg(feature = "std")]
-impl std::error::Error for IdentityError {}
+impl core::error::Error for IdentityError {}
 
 /// Owned logical online ID: at most 16 UTF-8 bytes, no NUL, stored inline.
-/// Acquire with `OnlineId::try_from(name)` or [`SceNpId::online_id`].
-/// Minimum length and legacy ASCII alphabet are separate service policy.
+/// Acquire a verified value from [`User::online_id`](crate::User::online_id), or
+/// construct an unverified value with `OnlineId::try_from(name)` or [`SceNpId::online_id`].
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OnlineId {
     bytes: [u8; 16],
@@ -116,11 +123,11 @@ impl fmt::Debug for OnlineId {
     }
 }
 
-/// Owned exact 24-byte service field. Acquire from
-/// [`Claims::service_id`](crate::ticket::Claims::service_id),
-/// `ServiceId::from(array)`, `ServiceId::try_from(slice)` (exact 24 bytes,
-/// without invented padding), or [`ServiceId::from_str_nul_padded`] (explicit
-/// NUL padding for UTF-8 strings up to 24 bytes).
+/// Owned exact 24-byte service field. Acquire a verified value from
+/// [`User::service_id`](crate::User::service_id), or construct a filter/value with
+/// `ServiceId::from(array)`, `ServiceId::try_from(slice)` (exact 24 bytes, without
+/// invented padding), or [`ServiceId::from_str_nul_padded`] (explicit NUL padding
+/// for UTF-8 strings up to 24 bytes).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ServiceId([u8; 24]);
 impl From<[u8; 24]> for ServiceId {
@@ -190,14 +197,10 @@ impl fmt::Debug for ServiceId {
 }
 
 /// Owned logical NP identity with optional original platform representation.
-/// Ticket [`Claims::np_id`](crate::ticket::Claims::np_id) and `SceNpId::from(online)`
-/// carry a name with no platform bytes. `SceNpId::try_from(slice)` copies a
-/// complete 36-byte record, requiring a UTF-8 name terminated within its first
-/// 17 bytes. All unknown/padding bytes are preserved without interpretation.
-/// Private fields keep the logical name consistent with any stored record.
-/// This logical model is not an ABI-compatible 36-byte wire struct.
-/// Equality/hashing include presence and all original bytes; compare online_id()
-/// explicitly for logical-name equality. This is not a numeric account ID.
+/// `SceNpId::from(online)` carries a name with no platform bytes.
+/// `SceNpId::try_from(slice)` copies a complete 36-byte record, requiring a UTF-8
+/// name terminated within its first 17 bytes. All unknown/padding bytes are
+/// preserved without interpretation.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SceNpId {
     online_id: OnlineId,
@@ -230,24 +233,24 @@ impl TryFrom<&[u8]> for SceNpId {
     }
 }
 impl SceNpId {
-    /// Logical online name. Return a reference to avoid temporary-value borrows;
-    /// copy the OnlineId with `*id.online_id()` when independent ownership is useful.
+    /// Logical online name. Copy the `OnlineId` with `*id.online_id()` when
+    /// independent ownership is useful.
     pub fn online_id(&self) -> &OnlineId {
         &self.online_id
     }
-    /// Original 36 bytes, or None for ticket/name-only identities. Never synthesized.
+    /// Original 36 bytes, or `None` for ticket/name-only identities. Never synthesized.
     pub fn platform_bytes(&self) -> Option<&[u8; 36]> {
         self.platform_bytes.as_ref()
     }
-    /// Original 20-byte handle, including unused bytes; None without a record.
+    /// Original 20-byte handle, including unused bytes; `None` without a record.
     pub fn handle_bytes(&self) -> Option<&[u8]> {
         self.platform_bytes.as_ref().map(|b| &b[..20])
     }
-    /// Original eight option bytes; None without a record.
+    /// Original eight option bytes; `None` without a record.
     pub fn option_bytes(&self) -> Option<&[u8]> {
         self.platform_bytes.as_ref().map(|b| &b[20..28])
     }
-    /// Original eight reserved bytes; None without a record.
+    /// Original eight reserved bytes; `None` without a record.
     pub fn reserved_bytes(&self) -> Option<&[u8]> {
         self.platform_bytes.as_ref().map(|b| &b[28..36])
     }

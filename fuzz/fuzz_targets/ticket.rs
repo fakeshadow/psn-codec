@@ -1,41 +1,21 @@
 #![no_main]
+use core::time::Duration;
 use libfuzzer_sys::fuzz_target;
-use psn_codec::ticket::*;
+use psn_codec::{Key, Verifier};
+
+const KEYS: [Key; 2] = [
+    Key::rpcn(),
+    match Key::psn(
+        "000fe92268208b108c762ddb4c67ebac11e8238eaec230ff",
+        "4416336a25ac2cd27eeaedef4affbe0d86cef4981abb7089",
+    ) {
+        Ok(k) => k,
+        Err(_) => panic!(),
+    },
+];
+
+const VERIFIER: Verifier<'static> = Verifier::new(&KEYS).clock_skew(Duration::from_secs(30));
+
 fuzz_target!(|data: &[u8]| {
-    for profile in [
-        Profile::Rpcn21,
-        Profile::Psn20,
-        Profile::Psn21,
-        Profile::Psn30,
-    ] {
-        let options = Options {
-            profile,
-            ..Default::default()
-        };
-        if let Ok(report) = inspect(
-            data,
-            &Options {
-                mode: ParseMode::Diagnostic,
-                ..options
-            },
-        ) {
-            if let Ok(ticket) = inspect(data, &options) {
-                assert!(report.is_conformant());
-                let _ = ticket.claims().unwrap();
-                let _ = ticket.psn_signed_bytes().unwrap();
-                let _ = ticket.entitlement_bytes().unwrap();
-                assert_eq!(ticket.as_bytes(), data);
-            }
-            if !report.is_conformant() {
-                assert!(report.claims().is_err());
-                assert!(report.psn_signed_bytes().is_err());
-            }
-            for section in report.bodies().iter().chain(report.footers()) {
-                for field in section.fields() {
-                    assert!(field.span().start() >= section.field().payload_span().start());
-                    assert!(field.span().end() <= section.field().span().end());
-                }
-            }
-        }
-    }
+    let _ = VERIFIER.verify_at(data, Duration::from_millis(1_500));
 });

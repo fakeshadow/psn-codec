@@ -1,2 +1,1 @@
-Optional dependency: base64 (MIT OR Apache-2.0).
-Dependency sources and their license notices are distributed in their own packages.
+No runtime dependencies are bundled; all crate sources are distributed under LICENSE (MIT).

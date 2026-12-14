@@ -1,25 +1,31 @@
 {
   "kind": "synthetic test fixtures",
   "license": "MIT",
-  "authentication": "none",
+  "authentication": "synthetic-test-keys-only",
   "fixtures": [
     {
       "file": "psn20-synthetic.bin",
-      "bytes": 212,
-      "sha256": "ff87b856cd3401bd9148f349cd605c8c2e462b5ae34202c93a8771321669b6d3",
+      "bytes": 248,
+      "sha256": "fc7ff3c111f2c37eac7a86f7fcb224bde46fbd10755d24bb52ef1886c4196367",
       "version": "0x21000000"
     },
     {
       "file": "psn21-synthetic.bin",
-      "bytes": 212,
-      "sha256": "e9bc450193ddea19bd0be7ed69f46c411a48757893069107be7cf4a01a93de8b",
+      "bytes": 248,
+      "sha256": "339f10b847fe468b0adeaffbb4c3755a626f64936d61a35681adb0391b1786c5",
       "version": "0x21010000"
     },
     {
       "file": "psn30-synthetic.bin",
-      "bytes": 220,
-      "sha256": "ee249a180fc54e6fdce7ec42ac99399565940633db2d5f446d0b9209f650cc48",
+      "bytes": 256,
+      "sha256": "ebce91bed3f42da31f01f8c90644a1a78e3312e7b9c5977a986344a5c7153382",
       "version": "0x31000000"
+    },
+    {
+      "file": "rpcn21-signed.bin",
+      "bytes": 256,
+      "sha256": "a5cf2004d1e6cd485cb6a7f9d5bb40383fed623bb8c869a75b0b01762cf663d3",
+      "version": "0x21010000"
     },
     {
       "file": "rpcn21-unsigned.bin",

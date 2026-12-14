@@ -6,9 +6,8 @@ try {
         @('clippy', '--all-targets', '--all-features', '--locked', '--', '-D', 'warnings'),
         @('test', '--all-features', '--locked'),
         @('test', '--no-default-features', '--locked'),
-        @('test', '--no-default-features', '--features', 'base64', '--locked'),
         @('+1.88.0', 'test', '--all-features', '--locked'),
-        @('+1.88.0', 'check', '--no-default-features', '--features', 'base64', '--locked')
+        @('+1.88.0', 'test', '--no-default-features', '--locked')
     )
     foreach ($arguments in $commands) {
         & cargo @arguments

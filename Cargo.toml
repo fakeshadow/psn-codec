@@ -1,12 +1,12 @@
 [package]
 name = "psn-codec"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 repository = "https://github.com/fakeshadow/psn-codec"
 authors = ["fakeshadow <everestshadow@gmail.com>"]
 license = "MIT"
-description = "Bounded binary ticket decoding with explicit unverified claims"
+description = "Standalone PSN and RPCN ticket verification with explicit realm identity"
 readme = "README.md"
 include = [
     "Cargo.toml", "Cargo.lock", "README.md", "LICENSE", "NOTICE",
@@ -16,10 +16,8 @@ include = [
 [features]
 default = ["std"]
 std = []
-base64 = ["dep:base64"]
 
 [dependencies]
-base64 = { version = "0.23.1", optional = true, default-features = false, features = ["alloc"] }
 
 [lints.rust]
 unsafe_code = "forbid"
